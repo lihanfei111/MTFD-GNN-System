@@ -1,0 +1,501 @@
+reviewer_id,product_id,rating,review_text,review_date
+20268,81,2.0,Arrived damaged.,2025-08-29
+11923,75,5.0,"Amazing deal, works perfectly.",2025-06-12
+23846,123,4.0,"Solid product, well made.",2025-06-25
+7036,149,3.0,"It's okay, nothing special.",2025-08-08
+1129,76,3.0,So-so product.,2025-08-18
+28175,97,5.0,"Very well made, looks premium.",2025-07-16
+25087,92,1.0,"Terrible quality, broke immediately.",2025-09-29
+12763,124,3.0,Meets basic needs.,2025-08-04
+23740,120,3.0,"It's okay, nothing special.",2025-08-03
+13328,99,4.0,Great customer experience overall.,2025-09-09
+18966,53,4.0,"Five stars, absolutely love it.",2025-08-22
+3073,4,5.0,Love it! Fast shipping.,2025-06-08
+22238,114,1.0,Nothing like the pictures.,2025-08-09
+9218,103,4.0,Couldn't be happier!,2025-08-15
+25615,162,3.0,"Average, you get what you pay for.",2025-09-16
+21227,23,4.0,"Five stars, absolutely love it.",2025-06-22
+288,52,4.0,"Impressive quality, great value.",2025-08-02
+22191,109,1.0,"Terrible quality, broke immediately.",2025-06-18
+29029,73,1.0,Does not work at all.,2025-07-22
+7163,71,4.0,Outstanding quality for price.,2025-07-02
+24710,21,5.0,Great customer experience overall.,2025-08-27
+13845,98,1.0,"Save your money, it's garbage.",2025-06-01
+12430,6,4.0,Top notch quality.,2025-09-01
+22353,166,3.0,Acceptable for the price.,2025-08-02
+3353,173,1.0,Misleading description.,2025-07-18
+5299,164,5.0,"Impressive quality, great value.",2025-07-15
+25158,134,1.0,"Waste of money, do not buy.",2025-09-28
+11753,106,4.0,"Wonderful, exceeded expectations.",2025-09-29
+27023,138,5.0,"Excellent quality, very satisfied.",2025-07-12
+6437,172,1.0,Misleading description.,2025-06-09
+20157,58,1.0,Does not work at all.,2025-07-24
+3746,139,2.0,"Waste of money, do not buy.",2025-06-20
+10607,108,3.0,So-so product.,2025-09-24
+10458,110,1.0,"Poor quality, feels cheap.",2025-08-15
+18517,120,1.0,"Poor quality, feels cheap.",2025-08-31
+26226,99,1.0,"Save your money, it's garbage.",2025-09-16
+27743,11,1.0,Arrived damaged.,2025-07-25
+28843,123,4.0,"Solid product, well made.",2025-08-08
+26923,135,5.0,"Solid product, well made.",2025-08-08
+18145,50,5.0,"Fantastic, no complaints!",2025-08-04
+25222,35,5.0,"Very well made, looks premium.",2025-09-23
+25388,81,1.0,Worst purchase ever.,2025-09-05
+5143,153,4.0,"Super fast delivery, great product.",2025-08-12
+21161,99,1.0,Very poor craftsmanship.,2025-07-16
+26670,36,5.0,"Very well made, looks premium.",2025-07-09
+2654,97,4.0,"Impressive quality, great value.",2025-09-25
+13655,63,4.0,"Very happy, would buy again.",2025-06-06
+19672,100,5.0,"Very well made, looks premium.",2025-08-08
+2571,87,3.0,Acceptable for the price.,2025-06-06
+24402,10,3.0,Decent quality.,2025-06-02
+29058,90,1.0,Completely useless product.,2025-07-07
+14209,167,1.0,"Poor quality, feels cheap.",2025-08-18
+27576,101,5.0,Top notch quality.,2025-07-23
+25714,88,5.0,Top notch quality.,2025-07-20
+29034,147,4.0,"Very well made, looks premium.",2025-06-18
+17750,60,4.0,Best purchase this year!,2025-09-17
+21683,131,4.0,"Amazing deal, works perfectly.",2025-08-11
+25369,54,5.0,Perfect gift idea!,2025-08-21
+27028,152,5.0,"Fantastic, no complaints!",2025-09-29
+20688,132,2.0,Arrived damaged.,2025-09-21
+26563,135,5.0,Exactly what I needed.,2025-09-01
+27087,166,5.0,Great customer experience overall.,2025-06-19
+16719,171,5.0,"Really good, works as advertised.",2025-08-10
+23551,180,3.0,Works as expected.,2025-07-12
+28603,35,5.0,Great customer experience overall.,2025-09-08
+14960,145,3.0,Acceptable for the price.,2025-09-20
+23585,41,5.0,"Five stars, absolutely love it.",2025-07-07
+6638,95,1.0,Would give zero stars if possible.,2025-09-21
+26931,119,5.0,"Very happy, would buy again.",2025-06-12
+25551,24,5.0,"Very happy, would buy again.",2025-08-27
+24158,137,4.0,Couldn't be happier!,2025-07-22
+24214,29,5.0,"Very well made, looks premium.",2025-06-18
+27399,85,5.0,Outstanding quality for price.,2025-07-04
+13994,164,2.0,Nothing like the pictures.,2025-06-22
+18823,170,5.0,Top notch quality.,2025-06-01
+16047,21,1.0,"Awful product, returning it.",2025-08-07
+4492,171,2.0,Worst purchase ever.,2025-07-12
+9888,163,1.0,Would give zero stars if possible.,2025-09-28
+4471,165,3.0,Decent quality.,2025-09-23
+26762,121,1.0,"Very disappointed, not as described.",2025-07-01
+27681,178,5.0,Best purchase this year!,2025-07-21
+27772,28,4.0,"Amazing deal, works perfectly.",2025-06-06
+8107,69,4.0,"Impressive quality, great value.",2025-07-12
+21022,85,3.0,"Not bad, not great.",2025-07-19
+20591,160,1.0,Completely useless product.,2025-07-27
+25871,153,1.0,"Terrible quality, broke immediately.",2025-07-11
+2206,137,4.0,"Fantastic, no complaints!",2025-07-27
+27136,126,3.0,Works as expected.,2025-06-10
+9048,173,4.0,Couldn't be happier!,2025-07-16
+29155,87,1.0,Worst purchase ever.,2025-09-28
+4397,113,5.0,"Super fast delivery, great product.",2025-09-29
+19247,118,4.0,"Solid product, well made.",2025-08-10
+25216,25,5.0,Outstanding quality for price.,2025-08-18
+12965,170,2.0,"Terrible quality, broke immediately.",2025-09-26
+26265,105,5.0,"Fantastic, no complaints!",2025-09-10
+15845,102,4.0,"Fantastic, no complaints!",2025-06-19
+20743,87,4.0,Couldn't be happier!,2025-09-01
+21326,25,1.0,Would give zero stars if possible.,2025-08-01
+5278,55,1.0,"Save your money, it's garbage.",2025-08-09
+3469,128,3.0,"It's okay, nothing special.",2025-06-27
+27199,132,5.0,"Very well made, looks premium.",2025-06-11
+20000,88,5.0,"Very well made, looks premium.",2025-08-19
+7808,108,4.0,"Five stars, absolutely love it.",2025-06-10
+10575,76,3.0,"Average, you get what you pay for.",2025-06-01
+11514,156,2.0,Arrived damaged.,2025-09-29
+27011,176,1.0,Completely useless product.,2025-07-04
+5015,17,5.0,"Solid product, well made.",2025-08-23
+28713,74,5.0,Best purchase this year!,2025-06-18
+24454,125,5.0,"Solid product, well made.",2025-07-15
+6927,123,5.0,"Really good, works as advertised.",2025-07-16
+17787,131,1.0,"Waste of money, do not buy.",2025-06-13
+7957,159,2.0,Very poor craftsmanship.,2025-07-08
+25709,84,5.0,"Very well made, looks premium.",2025-08-12
+27076,134,1.0,Would give zero stars if possible.,2025-07-15
+27444,160,1.0,"Awful product, returning it.",2025-08-01
+9747,121,4.0,"Very well made, looks premium.",2025-07-30
+25859,29,1.0,Fell apart after first use.,2025-09-15
+26392,161,5.0,"Very happy, would buy again.",2025-07-27
+20711,27,3.0,So-so product.,2025-06-28
+6315,104,1.0,Would give zero stars if possible.,2025-09-11
+390,64,1.0,Does not work at all.,2025-09-29
+2214,133,3.0,Acceptable for the price.,2025-08-23
+16285,124,3.0,Decent quality.,2025-09-10
+26189,35,5.0,"Amazing deal, works perfectly.",2025-06-06
+23021,43,1.0,Arrived damaged.,2025-08-18
+26668,139,5.0,"Amazing deal, works perfectly.",2025-06-27
+3807,167,3.0,"Average, you get what you pay for.",2025-09-01
+27250,69,3.0,"Average, you get what you pay for.",2025-07-13
+28063,75,5.0,"Amazing deal, works perfectly.",2025-08-10
+3600,83,3.0,So-so product.,2025-08-27
+19133,52,5.0,"Very happy, would buy again.",2025-07-28
+13848,120,5.0,Couldn't be happier!,2025-09-26
+26695,146,5.0,"Very well made, looks premium.",2025-09-21
+12664,15,3.0,So-so product.,2025-09-06
+29250,117,2.0,Worst purchase ever.,2025-07-29
+25362,141,5.0,"Super fast delivery, great product.",2025-09-10
+7818,59,3.0,"Average, you get what you pay for.",2025-07-31
+17013,105,5.0,Top notch quality.,2025-06-10
+18818,177,4.0,"Wonderful, exceeded expectations.",2025-09-25
+25003,45,4.0,Great customer experience overall.,2025-08-10
+22188,116,4.0,Great customer experience overall.,2025-09-03
+6386,55,3.0,So-so product.,2025-09-12
+26450,100,1.0,Misleading description.,2025-07-12
+29060,62,3.0,Acceptable for the price.,2025-08-05
+28764,96,5.0,"Impressive quality, great value.",2025-07-21
+27406,6,3.0,"Average, you get what you pay for.",2025-09-21
+12378,61,5.0,"Very well made, looks premium.",2025-08-31
+29120,76,3.0,Acceptable for the price.,2025-09-05
+24969,1,5.0,Love it! Fast shipping.,2025-08-18
+1105,33,5.0,"Fantastic, no complaints!",2025-09-10
+20569,69,4.0,Great customer experience overall.,2025-06-02
+27135,41,1.0,Misleading description.,2025-08-12
+2331,87,4.0,"Really good, works as advertised.",2025-06-04
+11241,25,3.0,Works as expected.,2025-09-10
+27577,88,5.0,"Solid product, well made.",2025-07-02
+13600,94,2.0,"Poor quality, feels cheap.",2025-06-09
+28025,151,1.0,"Terrible quality, broke immediately.",2025-07-24
+15120,59,3.0,Decent quality.,2025-07-13
+25815,153,3.0,"It's okay, nothing special.",2025-08-26
+29055,59,4.0,Outstanding quality for price.,2025-09-14
+13639,158,5.0,Couldn't be happier!,2025-08-18
+24294,78,1.0,Fell apart after first use.,2025-06-09
+6435,10,2.0,"Very disappointed, not as described.",2025-06-02
+29326,57,1.0,Would give zero stars if possible.,2025-08-13
+21078,130,4.0,Outstanding quality for price.,2025-06-12
+3523,10,3.0,Meets basic needs.,2025-08-31
+29143,69,4.0,Outstanding quality for price.,2025-09-15
+26123,175,5.0,"Great product, highly recommend!",2025-09-12
+17452,95,4.0,Perfect gift idea!,2025-09-06
+4013,163,5.0,Great customer experience overall.,2025-08-12
+11189,17,3.0,Decent quality.,2025-07-26
+25544,136,4.0,Outstanding quality for price.,2025-07-15
+4431,100,1.0,"Waste of money, do not buy.",2025-06-22
+26652,165,5.0,Love it! Fast shipping.,2025-07-19
+25240,66,5.0,"Amazing deal, works perfectly.",2025-09-21
+3002,151,2.0,Misleading description.,2025-06-30
+11738,50,4.0,Great customer experience overall.,2025-09-19
+25405,73,4.0,Outstanding quality for price.,2025-07-14
+11237,119,1.0,"Awful product, returning it.",2025-09-21
+24634,43,3.0,"It's okay, nothing special.",2025-09-12
+1338,7,1.0,Arrived damaged.,2025-09-16
+12982,39,2.0,"Very disappointed, not as described.",2025-06-11
+14589,27,3.0,Decent quality.,2025-07-09
+27257,123,5.0,"Super fast delivery, great product.",2025-08-13
+930,112,2.0,"Poor quality, feels cheap.",2025-09-09
+28117,87,5.0,"Five stars, absolutely love it.",2025-06-13
+9399,12,3.0,Meets basic needs.,2025-06-08
+16074,74,5.0,"Super fast delivery, great product.",2025-09-14
+11721,78,4.0,Exactly what I needed.,2025-09-04
+4513,16,3.0,"It's okay, nothing special.",2025-09-20
+28517,174,5.0,Exactly what I needed.,2025-07-11
+27501,86,1.0,"Very disappointed, not as described.",2025-06-12
+2331,157,4.0,"Fantastic, no complaints!",2025-09-08
+11187,136,5.0,Perfect gift idea!,2025-07-29
+16047,26,3.0,"Average, you get what you pay for.",2025-09-20
+23903,91,3.0,So-so product.,2025-07-14
+28371,167,5.0,"Fantastic, no complaints!",2025-09-01
+27564,57,5.0,Top notch quality.,2025-08-15
+17120,71,4.0,"Impressive quality, great value.",2025-08-12
+6147,117,3.0,Decent quality.,2025-07-08
+8111,161,3.0,Meets basic needs.,2025-06-11
+13793,92,5.0,Outstanding quality for price.,2025-06-18
+4987,110,5.0,"Excellent quality, very satisfied.",2025-09-22
+437,75,3.0,So-so product.,2025-08-21
+20395,19,4.0,"Wonderful, exceeded expectations.",2025-07-02
+25423,174,3.0,So-so product.,2025-08-25
+11692,117,1.0,"Save your money, it's garbage.",2025-08-12
+24826,149,5.0,Perfect gift idea!,2025-07-10
+6558,38,1.0,"Very disappointed, not as described.",2025-07-28
+21715,149,5.0,"Fantastic, no complaints!",2025-07-11
+24819,40,5.0,"Amazing deal, works perfectly.",2025-07-27
+25708,117,1.0,"Awful product, returning it.",2025-06-22
+15230,21,2.0,"Save your money, it's garbage.",2025-09-16
+15602,116,2.0,"Waste of money, do not buy.",2025-08-23
+16556,14,3.0,Meets basic needs.,2025-06-21
+29160,175,1.0,Fell apart after first use.,2025-08-22
+25086,26,5.0,Outstanding quality for price.,2025-08-21
+16687,87,5.0,"Amazing deal, works perfectly.",2025-09-10
+25670,136,5.0,"Solid product, well made.",2025-07-07
+19773,40,3.0,"Average, you get what you pay for.",2025-08-28
+26578,128,2.0,Nothing like the pictures.,2025-06-10
+11868,144,4.0,"Wonderful, exceeded expectations.",2025-07-19
+27421,17,5.0,Perfect gift idea!,2025-06-02
+17593,37,3.0,Works as expected.,2025-08-28
+2494,151,4.0,"Amazing deal, works perfectly.",2025-09-24
+26815,113,5.0,"Impressive quality, great value.",2025-07-18
+29237,114,1.0,"Awful product, returning it.",2025-08-22
+4188,5,5.0,"Impressive quality, great value.",2025-07-15
+26834,145,5.0,Couldn't be happier!,2025-08-18
+28908,80,2.0,Arrived damaged.,2025-08-29
+13800,171,5.0,Top notch quality.,2025-06-01
+9815,13,1.0,Nothing like the pictures.,2025-09-14
+8095,101,1.0,"Terrible quality, broke immediately.",2025-09-18
+8126,144,3.0,So-so product.,2025-07-04
+15123,118,4.0,"Amazing deal, works perfectly.",2025-09-11
+26880,111,5.0,Best purchase this year!,2025-07-05
+23040,161,3.0,Decent quality.,2025-06-26
+27736,28,1.0,"Waste of money, do not buy.",2025-09-01
+12808,130,4.0,Great customer experience overall.,2025-09-09
+19372,80,3.0,Acceptable for the price.,2025-09-01
+27497,115,5.0,Outstanding quality for price.,2025-06-23
+12482,99,5.0,Top notch quality.,2025-09-25
+3050,16,4.0,"Really good, works as advertised.",2025-08-08
+28307,70,5.0,"Impressive quality, great value.",2025-06-03
+26083,14,5.0,"Wonderful, exceeded expectations.",2025-07-29
+28915,29,5.0,"Fantastic, no complaints!",2025-07-25
+27096,23,5.0,"Really good, works as advertised.",2025-08-20
+26785,175,5.0,Couldn't be happier!,2025-07-06
+26787,161,4.0,"Solid product, well made.",2025-08-06
+8242,157,1.0,Fell apart after first use.,2025-08-22
+19979,140,4.0,Top notch quality.,2025-08-01
+12325,34,4.0,Best purchase this year!,2025-08-04
+14440,161,3.0,"Not bad, not great.",2025-08-15
+4946,179,4.0,"Super fast delivery, great product.",2025-08-13
+24910,159,5.0,"Fantastic, no complaints!",2025-07-13
+6012,154,4.0,Great customer experience overall.,2025-06-10
+20981,149,4.0,"Five stars, absolutely love it.",2025-07-11
+25917,141,5.0,"Amazing deal, works perfectly.",2025-08-08
+14846,60,4.0,"Wonderful, exceeded expectations.",2025-08-11
+4250,41,3.0,"Average, you get what you pay for.",2025-06-17
+29111,179,5.0,Exactly what I needed.,2025-09-04
+18740,60,3.0,"Average, you get what you pay for.",2025-06-12
+7069,31,4.0,Love it! Fast shipping.,2025-07-31
+3696,40,5.0,Great customer experience overall.,2025-09-19
+28679,164,1.0,Worst purchase ever.,2025-09-25
+13895,130,5.0,Top notch quality.,2025-07-24
+23820,84,5.0,"Impressive quality, great value.",2025-06-08
+25943,57,5.0,"Excellent quality, very satisfied.",2025-06-25
+25845,23,5.0,Perfect gift idea!,2025-06-08
+24323,121,5.0,"Great product, highly recommend!",2025-09-11
+12299,105,3.0,"Average, you get what you pay for.",2025-08-27
+17062,77,3.0,Works as expected.,2025-06-27
+452,170,2.0,Does not work at all.,2025-07-25
+4505,54,1.0,Fell apart after first use.,2025-06-28
+20539,34,5.0,"Excellent quality, very satisfied.",2025-08-08
+8972,156,4.0,"Wonderful, exceeded expectations.",2025-06-15
+23450,170,2.0,Does not work at all.,2025-07-20
+18099,110,4.0,"Excellent quality, very satisfied.",2025-08-27
+683,84,2.0,Arrived damaged.,2025-07-20
+4662,47,5.0,Exactly what I needed.,2025-07-23
+28783,31,2.0,"Very disappointed, not as described.",2025-07-15
+28764,42,5.0,"Impressive quality, great value.",2025-08-04
+28539,11,5.0,Exactly what I needed.,2025-07-28
+26209,139,5.0,"Excellent quality, very satisfied.",2025-08-08
+21368,98,4.0,"Amazing deal, works perfectly.",2025-09-07
+11041,161,4.0,"Amazing deal, works perfectly.",2025-07-26
+25433,160,5.0,"Five stars, absolutely love it.",2025-07-19
+13626,5,5.0,"Fantastic, no complaints!",2025-09-07
+27083,172,2.0,Very poor craftsmanship.,2025-08-30
+4620,11,1.0,"Very disappointed, not as described.",2025-06-25
+20407,94,5.0,Top notch quality.,2025-06-10
+5016,65,5.0,"Fantastic, no complaints!",2025-09-25
+13616,94,2.0,Fell apart after first use.,2025-09-06
+2629,38,3.0,"Average, you get what you pay for.",2025-07-30
+11800,114,3.0,"Average, you get what you pay for.",2025-09-24
+23733,67,1.0,Very poor craftsmanship.,2025-08-08
+22915,156,4.0,"Impressive quality, great value.",2025-08-06
+22490,128,4.0,"Very happy, would buy again.",2025-09-17
+19842,57,3.0,"Not bad, not great.",2025-07-28
+1773,175,4.0,"Solid product, well made.",2025-06-13
+4692,81,5.0,"Great product, highly recommend!",2025-06-01
+4124,14,5.0,"Really good, works as advertised.",2025-09-18
+12817,60,3.0,Decent quality.,2025-07-14
+26420,60,5.0,"Really good, works as advertised.",2025-06-13
+7964,15,1.0,Fell apart after first use.,2025-08-04
+8632,25,4.0,"Very happy, would buy again.",2025-07-13
+25662,27,3.0,Decent quality.,2025-06-08
+18816,176,4.0,"Great product, highly recommend!",2025-09-21
+15388,89,1.0,Misleading description.,2025-09-07
+15066,150,4.0,Best purchase this year!,2025-07-14
+24261,97,2.0,Very poor craftsmanship.,2025-09-18
+22201,92,4.0,"Really good, works as advertised.",2025-08-18
+2242,48,4.0,"Very happy, would buy again.",2025-08-23
+14480,179,1.0,"Very disappointed, not as described.",2025-08-16
+294,84,1.0,"Save your money, it's garbage.",2025-08-27
+14589,92,1.0,Arrived damaged.,2025-07-18
+3333,134,3.0,So-so product.,2025-08-01
+22961,127,4.0,"Excellent quality, very satisfied.",2025-09-27
+13843,45,4.0,Top notch quality.,2025-08-01
+23185,159,3.0,Acceptable for the price.,2025-07-04
+24357,17,1.0,"Awful product, returning it.",2025-09-23
+28256,47,4.0,"Fantastic, no complaints!",2025-06-14
+26923,17,1.0,Fell apart after first use.,2025-07-17
+10971,61,3.0,So-so product.,2025-06-18
+18356,166,3.0,Acceptable for the price.,2025-07-13
+3261,149,4.0,"Super fast delivery, great product.",2025-08-11
+27576,15,5.0,Top notch quality.,2025-09-08
+16044,58,4.0,"Great product, highly recommend!",2025-09-22
+24671,174,2.0,Does not work at all.,2025-09-24
+10551,114,3.0,Acceptable for the price.,2025-08-31
+5149,133,5.0,Outstanding quality for price.,2025-09-11
+4094,73,2.0,Worst purchase ever.,2025-07-26
+14118,114,5.0,"Five stars, absolutely love it.",2025-07-22
+2108,59,3.0,Meets basic needs.,2025-07-08
+28889,40,5.0,"Very happy, would buy again.",2025-07-12
+25186,58,5.0,"Very happy, would buy again.",2025-08-13
+22409,48,3.0,"Average, you get what you pay for.",2025-07-26
+24675,161,5.0,"Really good, works as advertised.",2025-09-14
+17995,88,1.0,"Terrible quality, broke immediately.",2025-08-21
+27763,46,3.0,"It's okay, nothing special.",2025-07-01
+25668,119,1.0,"Terrible quality, broke immediately.",2025-06-16
+29134,99,1.0,"Waste of money, do not buy.",2025-06-28
+24271,166,1.0,Does not work at all.,2025-09-16
+5288,172,4.0,"Great product, highly recommend!",2025-08-02
+21182,104,3.0,Decent quality.,2025-06-16
+24836,39,5.0,Great customer experience overall.,2025-07-11
+1519,15,5.0,"Very well made, looks premium.",2025-08-13
+14302,105,3.0,"It's okay, nothing special.",2025-08-22
+11755,51,2.0,"Save your money, it's garbage.",2025-06-10
+1757,66,2.0,Completely useless product.,2025-09-13
+7747,180,1.0,Nothing like the pictures.,2025-07-19
+1018,90,3.0,Meets basic needs.,2025-08-22
+3862,71,4.0,Perfect gift idea!,2025-09-13
+21889,61,4.0,Couldn't be happier!,2025-09-08
+25655,107,5.0,Outstanding quality for price.,2025-06-02
+14574,61,4.0,"Five stars, absolutely love it.",2025-09-27
+20813,45,3.0,"Average, you get what you pay for.",2025-09-28
+16604,32,3.0,Meets basic needs.,2025-09-23
+25807,177,1.0,Worst purchase ever.,2025-09-14
+5526,92,5.0,Perfect gift idea!,2025-06-10
+25430,90,5.0,"Super fast delivery, great product.",2025-06-10
+6722,39,5.0,Top notch quality.,2025-07-17
+28239,70,5.0,Love it! Fast shipping.,2025-06-03
+8848,30,4.0,Top notch quality.,2025-09-24
+3317,128,4.0,"Wonderful, exceeded expectations.",2025-08-16
+25798,175,5.0,"Solid product, well made.",2025-08-04
+25916,156,4.0,"Amazing deal, works perfectly.",2025-09-22
+8192,76,5.0,"Excellent quality, very satisfied.",2025-08-15
+22612,8,2.0,"Very disappointed, not as described.",2025-08-13
+21425,15,1.0,Nothing like the pictures.,2025-08-26
+14895,170,2.0,"Very disappointed, not as described.",2025-06-28
+28269,151,4.0,"Really good, works as advertised.",2025-09-03
+1238,172,3.0,"Average, you get what you pay for.",2025-08-22
+25866,37,5.0,"Wonderful, exceeded expectations.",2025-06-23
+17690,138,1.0,"Very disappointed, not as described.",2025-09-05
+365,60,4.0,Top notch quality.,2025-09-23
+27316,9,5.0,"Five stars, absolutely love it.",2025-09-22
+2091,123,2.0,Would give zero stars if possible.,2025-09-21
+16696,174,4.0,"Really good, works as advertised.",2025-07-22
+24795,43,1.0,"Save your money, it's garbage.",2025-08-04
+14744,23,3.0,Works as expected.,2025-06-04
+27002,34,2.0,"Waste of money, do not buy.",2025-09-23
+4586,173,1.0,Very poor craftsmanship.,2025-09-23
+23735,10,3.0,Decent quality.,2025-09-14
+8894,125,4.0,"Really good, works as advertised.",2025-06-10
+24427,115,3.0,Decent quality.,2025-09-02
+3960,47,3.0,"Average, you get what you pay for.",2025-06-12
+5264,153,2.0,"Save your money, it's garbage.",2025-06-30
+23565,108,2.0,"Awful product, returning it.",2025-08-26
+29098,71,5.0,Couldn't be happier!,2025-08-10
+1551,21,5.0,"Fantastic, no complaints!",2025-08-28
+24833,5,5.0,Outstanding quality for price.,2025-09-06
+16610,131,3.0,Acceptable for the price.,2025-09-02
+2270,150,3.0,"It's okay, nothing special.",2025-06-17
+23716,96,4.0,Top notch quality.,2025-06-29
+27639,65,1.0,"Awful product, returning it.",2025-07-17
+27235,179,5.0,"Solid product, well made.",2025-09-23
+28312,134,5.0,"Super fast delivery, great product.",2025-09-23
+6651,169,3.0,Acceptable for the price.,2025-07-03
+9480,147,1.0,Nothing like the pictures.,2025-06-02
+26317,115,5.0,Outstanding quality for price.,2025-08-30
+28189,69,5.0,"Amazing deal, works perfectly.",2025-06-28
+12424,104,2.0,"Very disappointed, not as described.",2025-07-17
+29254,68,3.0,"Not bad, not great.",2025-07-27
+4038,8,2.0,Arrived damaged.,2025-07-27
+25181,140,2.0,Worst purchase ever.,2025-06-11
+17575,97,3.0,Acceptable for the price.,2025-06-11
+26524,28,5.0,Exactly what I needed.,2025-09-08
+17871,53,1.0,Would give zero stars if possible.,2025-07-16
+24753,97,3.0,Acceptable for the price.,2025-09-08
+27745,113,3.0,"Average, you get what you pay for.",2025-09-11
+25534,175,5.0,Perfect gift idea!,2025-06-03
+21416,30,4.0,"Wonderful, exceeded expectations.",2025-08-29
+25595,135,5.0,Perfect gift idea!,2025-08-10
+25464,54,5.0,Couldn't be happier!,2025-09-16
+20080,125,2.0,Completely useless product.,2025-08-05
+12467,149,4.0,"Very well made, looks premium.",2025-06-01
+20767,110,1.0,Would give zero stars if possible.,2025-08-28
+27112,144,5.0,"Fantastic, no complaints!",2025-09-23
+10898,3,3.0,"Not bad, not great.",2025-07-08
+23703,127,2.0,Does not work at all.,2025-09-26
+26307,163,5.0,Outstanding quality for price.,2025-09-21
+28094,149,1.0,"Terrible quality, broke immediately.",2025-09-28
+19203,28,4.0,Love it! Fast shipping.,2025-09-13
+4662,178,5.0,"Super fast delivery, great product.",2025-06-05
+8580,167,5.0,"Super fast delivery, great product.",2025-09-06
+22045,128,3.0,"Not bad, not great.",2025-06-15
+22397,27,4.0,"Solid product, well made.",2025-08-25
+19083,126,4.0,Top notch quality.,2025-08-08
+11018,36,3.0,"It's okay, nothing special.",2025-08-13
+23321,17,4.0,Great customer experience overall.,2025-08-21
+5092,133,3.0,Decent quality.,2025-07-09
+13680,73,3.0,Decent quality.,2025-09-21
+28148,85,4.0,"Amazing deal, works perfectly.",2025-06-11
+28122,169,3.0,So-so product.,2025-08-19
+15387,127,4.0,Best purchase this year!,2025-07-07
+4362,100,2.0,"Very disappointed, not as described.",2025-09-08
+4768,168,4.0,Couldn't be happier!,2025-09-22
+13413,43,4.0,"Fantastic, no complaints!",2025-07-30
+20791,88,2.0,"Save your money, it's garbage.",2025-07-27
+20845,117,2.0,"Terrible quality, broke immediately.",2025-06-19
+28253,143,5.0,"Very happy, would buy again.",2025-09-20
+25636,41,2.0,Worst purchase ever.,2025-06-06
+4545,120,5.0,"Very happy, would buy again.",2025-07-30
+2727,120,4.0,"Excellent quality, very satisfied.",2025-09-14
+29169,94,1.0,"Awful product, returning it.",2025-07-25
+12618,95,3.0,Acceptable for the price.,2025-07-08
+4933,12,1.0,Misleading description.,2025-08-04
+8718,33,5.0,"Great product, highly recommend!",2025-08-28
+20821,62,5.0,"Impressive quality, great value.",2025-06-19
+4225,89,4.0,Perfect gift idea!,2025-08-22
+27764,133,5.0,"Impressive quality, great value.",2025-09-01
+2616,47,4.0,"Fantastic, no complaints!",2025-08-14
+15673,92,1.0,Fell apart after first use.,2025-09-19
+3409,181,1.0,"Very disappointed, not as described.",2025-09-14
+13002,45,3.0,"Average, you get what you pay for.",2025-09-22
+1534,69,4.0,"Very happy, would buy again.",2025-07-07
+11735,162,4.0,Best purchase this year!,2025-07-31
+26194,108,5.0,"Impressive quality, great value.",2025-07-18
+7823,103,4.0,"Excellent quality, very satisfied.",2025-06-24
+6271,97,5.0,"Really good, works as advertised.",2025-09-19
+28804,117,5.0,Love it! Fast shipping.,2025-06-07
+17432,70,2.0,Worst purchase ever.,2025-09-24
+28265,46,5.0,"Amazing deal, works perfectly.",2025-07-28
+24570,28,5.0,Best purchase this year!,2025-06-05
+11909,21,5.0,"Super fast delivery, great product.",2025-09-09
+21715,26,1.0,Would give zero stars if possible.,2025-07-16
+27136,35,5.0,Outstanding quality for price.,2025-06-09
+15228,2,5.0,Love it! Fast shipping.,2025-08-12
+29244,128,5.0,"Excellent quality, very satisfied.",2025-07-31
+1267,30,5.0,"Impressive quality, great value.",2025-09-21
+10264,4,4.0,"Amazing deal, works perfectly.",2025-09-26
+17187,14,4.0,Perfect gift idea!,2025-07-11
+29243,80,5.0,Best purchase this year!,2025-08-01
+15874,100,4.0,Great customer experience overall.,2025-07-08
+26957,120,5.0,Best purchase this year!,2025-06-30
+24163,36,5.0,"Solid product, well made.",2025-07-04
+26179,139,4.0,"Five stars, absolutely love it.",2025-09-28
+25199,47,5.0,"Impressive quality, great value.",2025-06-10
+4201,73,5.0,"Amazing deal, works perfectly.",2025-08-18
+1620,120,1.0,Would give zero stars if possible.,2025-06-02
+4443,98,1.0,Worst purchase ever.,2025-07-26
+24967,119,3.0,"Not bad, not great.",2025-07-09
+3676,15,5.0,Great customer experience overall.,2025-09-08
+4415,83,5.0,Top notch quality.,2025-09-23
+13111,107,4.0,"Super fast delivery, great product.",2025-07-22
+21186,111,2.0,Fell apart after first use.,2025-06-12
+29178,74,5.0,"Impressive quality, great value.",2025-06-20
+16842,37,3.0,Works as expected.,2025-09-03
+7413,157,4.0,Love it! Fast shipping.,2025-07-31
+11835,101,1.0,Does not work at all.,2025-06-22
+21559,9,3.0,Acceptable for the price.,2025-06-01
+16255,16,3.0,Meets basic needs.,2025-09-27
+4558,112,5.0,Best purchase this year!,2025-07-08
+20352,32,3.0,"Average, you get what you pay for.",2025-08-19
+1118,49,3.0,So-so product.,2025-09-08
+17520,14,3.0,Acceptable for the price.,2025-06-14
+25017,143,2.0,Would give zero stars if possible.,2025-06-22
+2031,133,3.0,Acceptable for the price.,2025-07-18
+28907,129,5.0,"Wonderful, exceeded expectations.",2025-06-11
