@@ -110,8 +110,23 @@ def full_detect(metadata_gz, metadata_txt, text_files, data_dir,
 
     texts = load_text_data(metadata_txt, text_files, removed_user, removed_prod, review_keys)
 
-    print('[离线] 运行模型推理...')
-    predictions = run_inference(data_dir, model_project_dir, model_weight_path)
+    # ---- 先读取数据库中的新增数据（非原始），以便随原始数据一起送进 GNN（L2）----
+    print('[离线] 读取新增数据...')
+    new_reviews_db = Review.query.filter_by(is_original=False).all()
+    print(f'[离线] 新增评论: {len(new_reviews_db)} 条')
+    # 区分已存在 / 全新评论者（已存在 = 在原始数据集用户里），便于日志与统计
+    known_user_set = set(uid_map.values())
+    n_known = sum(1 for r in new_reviews_db if r.reviewer_id in known_user_set)
+    print(f'[离线] 新增评论中：已存在用户 {n_known} 条，全新用户 {len(new_reviews_db) - n_known} 条')
+    # reviewer_id / product_id 在导入时即等于模型的用户/商品索引，可直接喂模型
+    new_reviews_input = [{
+        'reviewer_id': r.reviewer_id, 'product_id': r.product_id,
+        'rating': r.rating, 'text': r.review_text or ''
+    } for r in new_reviews_db]
+
+    print('[离线] 运行模型推理（原始评论完整 GNN + 新增评论归纳式 GNN）...')
+    predictions, new_predictions = run_inference(
+        data_dir, model_project_dir, model_weight_path, new_reviews=new_reviews_input)
     use_ground_truth = predictions is None
 
     # 构建原始评论信息
@@ -127,22 +142,28 @@ def full_detect(metadata_gz, metadata_txt, text_files, data_dir,
                 }
                 break
 
-    # ---- 2. 读取数据库中的新增数据（非原始数据） ----
+    # ---- 2. 给新增数据定标签 ----
+    # 优先用 L2 的真 GNN 结果；若 L2 不可用（无权重或推理异常），回退到实时启发式(L1)
     print('[离线] 处理新增数据...')
-    new_reviews_db = Review.query.filter_by(is_original=False).all()
-    print(f'[离线] 新增评论: {len(new_reviews_db)} 条')
+    if new_predictions is not None:
+        print('[离线] 新增评论使用 L2 归纳式 GNN 结果')
+    else:
+        print('[离线] L2 不可用，新增评论回退到实时启发式(L1)')
+        # 预先按用户聚合原始欺诈率，避免对每条新评论 O(原始) 扫描
+        fraud_by_user = {}
+        for info in original_reviews.values():
+            fraud_by_user.setdefault(info['reviewer_id'], []).append(info['label'])
 
-    # 用更新后的用户嵌入重新预测新增数据
     new_reviews_info = []
-    for r in new_reviews_db:
-        # 查该用户在原始数据中的欺诈率
-        orig_labels = [info['label'] for info in original_reviews.values()
-                       if info['reviewer_id'] == r.reviewer_id]
-        fraud_ratio = sum(orig_labels) / len(orig_labels) if orig_labels else 0.0
-
-        new_label = realtime_predictor.predict_single(
-            r.reviewer_id, r.product_id, r.rating, fraud_ratio
-        )
+    for i, r in enumerate(new_reviews_db):
+        if new_predictions is not None:
+            new_label = int(new_predictions[i])
+        else:
+            lbls = fraud_by_user.get(r.reviewer_id, [])
+            fraud_ratio = sum(lbls) / len(lbls) if lbls else 0.0
+            new_label = realtime_predictor.predict_single(
+                r.reviewer_id, r.product_id, r.rating, fraud_ratio, r.review_text or ''
+            )
         new_reviews_info.append({
             'id': r.id, 'reviewer_id': r.reviewer_id, 'product_id': r.product_id,
             'rating': r.rating, 'label': new_label,

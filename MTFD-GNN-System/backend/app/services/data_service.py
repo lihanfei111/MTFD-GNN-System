@@ -131,7 +131,8 @@ def insert_reviews(reviews_data):
         max_id += 1
         fraud_ratio = existing_reviewers.get(r['reviewer_id'], 0.0)
         label = realtime_predictor.predict_single(
-            r['reviewer_id'], r['product_id'], r['rating'], fraud_ratio
+            r['reviewer_id'], r['product_id'], r['rating'], fraud_ratio,
+            r.get('review_text', '')
         )
         try:
             d = datetime.strptime(r['review_date'], '%Y-%m-%d').date()

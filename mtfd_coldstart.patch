@@ -1,0 +1,800 @@
+From 05cd04f7a0e2e77d855f7877eb539b66eb72f1ec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 31 May 2026 12:27:33 +0000
+Subject: [PATCH] =?UTF-8?q?=E6=96=B0=E8=AF=84=E8=AE=BA=E5=86=B7=E5=90=AF?=
+ =?UTF-8?q?=E5=8A=A8=E5=A4=84=E7=90=86=EF=BC=9A=E5=AE=9E=E6=97=B6L1?=
+ =?UTF-8?q?=E6=96=87=E6=9C=AC=E8=BE=85=E5=8A=A9=20+=20=E7=A6=BB=E7=BA=BFL2?=
+ =?UTF-8?q?=E5=BD=92=E7=BA=B3=E5=BC=8FGNN?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+区分新评论来源用户是否已存在，补上"评论文本被忽略""全新用户必判正常"两处盲区。
+
+实时推理(L1, 零额外依赖):
+- 新增轻量文本特征模块 text_features.py(长度/标点/词汇贫乏/模板短语/评分-情感
+  不一致 → 0~1 可疑度)，不加载任何深度模型。
+- realtime_predictor 区分已存在/全新用户：已存在用缓存用户嵌入(修掉旧版维度错位
+  的点积hack)+文本/评分辅助；全新用户用文本+历史欺诈率+极端评分先验，
+  修复"fraud_ratio=0 → 必判正常"的致命盲区。
+- 透传 review_text。
+
+离线检测(L2, 真GNN):
+- 新增 text_encoder.py：把新评论文本编码成与原始 review_bert 同维(768)的BERT向量，
+  自动降级(bert-base → sentence-transformers → 哈希词袋兜底)。
+- predictor.run_inference 支持 new_reviews：为新评论构造近似手工特征行(评论子图)
+  + 三类关系边R-U-R/R-T-R/R-S-R(自带self-loop)+真实BERT行(用户子图)，重算用户
+  嵌入后对新节点跑真正的GNN(归纳式推理)。已存在/全新用户统一处理，冷启动时节点
+  特征用邻居均值/重建手工特征兜底。
+- detection_service 改为把新增评论随原始数据一起送进GNN，L2失败安全回退到L1，
+  并按已存在/全新用户输出日志统计。
+---
+ MTFD-GNN-System/backend/app/ml/predictor.py   | 177 +++++++++++++++++-
+ .../backend/app/ml/realtime_predictor.py      | 121 ++++++++----
+ .../backend/app/ml/text_encoder.py            | 115 ++++++++++++
+ .../backend/app/ml/text_features.py           | 167 +++++++++++++++++
+ .../backend/app/services/data_service.py      |   3 +-
+ .../backend/app/services/detection_service.py |  51 +++--
+ 6 files changed, 578 insertions(+), 56 deletions(-)
+ create mode 100644 MTFD-GNN-System/backend/app/ml/text_encoder.py
+ create mode 100644 MTFD-GNN-System/backend/app/ml/text_features.py
+
+diff --git a/MTFD-GNN-System/backend/app/ml/predictor.py b/MTFD-GNN-System/backend/app/ml/predictor.py
+index 93f73a2..f863b6e 100644
+--- a/MTFD-GNN-System/backend/app/ml/predictor.py
++++ b/MTFD-GNN-System/backend/app/ml/predictor.py
+@@ -74,7 +74,7 @@ def sparse_to_edge_index(sp_adj):
+     return edge_index, edge_weight
+ 
+ 
+-def run_inference(data_dir, model_project_dir, model_weight_path):
++def run_inference(data_dir, model_project_dir, model_weight_path, new_reviews=None):
+     """
+     运行MTFD-GNN推理
+ 
+@@ -82,16 +82,21 @@ def run_inference(data_dir, model_project_dir, model_weight_path):
+         data_dir: 数据文件所在目录（包含YelpChi.mat等）
+         model_project_dir: 模型代码所在目录（包含model/, RL/文件夹）
+         model_weight_path: 模型权重.pth文件路径
++        new_reviews: 可选，离线 L2 用。list of dict，每条为新增评论，需含:
++            reviewer_id(=模型用户索引), product_id(=模型商品索引), rating, text
++            提供时，会把这些新评论以"近似手工特征 + 真实 BERT"纳入评论子图/用户子图，
++            对它们跑真正的 GNN 推理（而非退化为评分启发式）。
+ 
+     返回:
+-        predictions: np.ndarray, shape [num_reviews], 每个元素为0或1
+-        如果权重文件不存在，返回None
++        (predictions, new_predictions)
++        predictions: np.ndarray [num_reviews]，原始评论的预测(0/1)；权重缺失时为 None
++        new_predictions: list[int]，与 new_reviews 等长的预测；无新评论或权重缺失时为 None
+     """
+     # 检查权重文件是否存在
+     if not os.path.exists(model_weight_path):
+         print(f'[推理] 模型权重文件不存在: {model_weight_path}')
+         print('[推理] 将使用数据集真实标签作为检测结果')
+-        return None
++        return None, None
+ 
+     # 将模型代码目录加入sys.path以便import
+     if model_project_dir not in sys.path:
+@@ -194,4 +199,166 @@ def run_inference(data_dir, model_project_dir, model_weight_path):
+ 
+     fraud_count = int(predictions.sum())
+     print(f'[推理] 完成! 共{num_reviews}条评论, 其中{fraud_count}条欺诈 ({fraud_count/num_reviews:.1%})')
+-    return predictions
++
++    # ---- L2：把新增评论纳入图，对它们跑真正的 GNN ----
++    new_predictions = None
++    if new_reviews:
++        try:
++            print(f'[推理-L2] 对 {len(new_reviews)} 条新增评论做归纳式 GNN 推理...')
++            new_predictions = _predict_new_reviews(
++                gnn_model, features, feat_data_norm, relations,
++                review_bert_t, user_features_t, user_reviews,
++                upu_edge_index, upu_edge_weight, upu_sem_sim_t,
++                review_time_t, review_product, num_users, new_reviews
++            )
++            print(f'[推理-L2] 完成，新增评论欺诈 {int(sum(new_predictions))} 条')
++        except Exception as e:
++            import traceback
++            print(f'[推理-L2] 失败，新增评论将回退到实时启发式: {type(e).__name__}: {e}')
++            traceback.print_exc()
++            new_predictions = None
++
++    return predictions, new_predictions
++
++
++def _predict_new_reviews(gnn_model, features, feat_data_norm, relations,
++                         review_bert_t, user_features_t, user_reviews,
++                         upu_edge_index, upu_edge_weight, upu_sem_sim_t,
++                         review_time_t, review_product, num_users, new_reviews):
++    """
++    离线 L2 核心：为每条新增评论构造
++      - 近似 32 维手工特征行 → 追加进评论子图的节点特征（IntraAgg/InterAgg 用）
++      - 三类关系边 R-U-R / R-T-R / R-S-R（可计算，自带 self-loop 保证非空）
++      - 真实 BERT 768 维语义行 → 追加进 review_bert（UserContrastModel 用户子图用）
++    然后重算用户嵌入、对新节点跑真正的 GNN，得到预测。
++
++    返回 list[int]，与 new_reviews 等长。
++    """
++    from app.ml.text_encoder import encode_bert
++    from app.ml.text_features import approx_feat_row
++
++    N0 = feat_data_norm.shape[0]      # 原始评论数
++    fd = feat_data_norm.shape[1]      # 评论特征维度(32)
++    K = len(new_reviews)
++    MAX_NEIGH = 100
++
++    # 商品索引 -> 原始评论节点（R-S-R 近似）
++    rp = np.asarray(review_product).flatten()
++    prod_to_reviews = {}
++    for nid in range(min(N0, len(rp))):
++        prod_to_reviews.setdefault(int(rp[nid]), []).append(nid)
++
++    review_time_np = review_time_t.detach().cpu().numpy().flatten()
++    time_median = float(np.median(review_time_np)) if review_time_np.size else 0.0
++    tw = float(np.std(review_time_np)) * 0.1 if review_time_np.size else 0.0  # R-T-R 时间窗
++
++    # 复制邻接表（只新增 key，不改原有 value，避免污染原图）
++    rels = [dict(r) for r in relations]
++
++    # 用户子图扩展：复制 user_reviews，必要时为全新用户分配新索引
++    user_reviews_ext = {u: list(v) for u, v in user_reviews.items()}
++    sysid_to_uidx = {}
++    next_user_idx = num_users
++    new_user_feat_rows = []
++    ufd = user_features_t.shape[1]
++
++    new_feat_rows, new_times, new_node_ids, new_texts = [], [], [], []
++
++    for k, r in enumerate(new_reviews):
++        nid = N0 + k
++        new_node_ids.append(nid)
++        text = r.get('text', '') or ''
++        new_texts.append(text)
++        rating = r.get('rating', 3.0)
++        sys_uid = r.get('reviewer_id')
++        prod = r.get('product_id')
++
++        # 用户索引：已存在 / 全新
++        if sys_uid in user_reviews_ext:
++            uidx = sys_uid
++        elif sys_uid in sysid_to_uidx:
++            uidx = sysid_to_uidx[sys_uid]
++        else:
++            uidx = next_user_idx
++            sysid_to_uidx[sys_uid] = uidx
++            next_user_idx += 1
++            new_user_feat_rows.append(approx_feat_row(text, rating, feat_dim=ufd))
++            user_reviews_ext[uidx] = []
++
++        # 三类关系邻居（仅连原始评论节点）
++        rur = [x for x in user_reviews_ext.get(uidx, []) if x < N0][:MAX_NEIGH]
++        rsr = ([x for x in prod_to_reviews.get(int(prod), []) if x < N0][:MAX_NEIGH]
++               if prod is not None else [])
++        cand = list(dict.fromkeys(rur + rsr))
++        if cand:
++            ntime = float(np.mean([review_time_np[c] for c in cand])) if review_time_np.size else time_median
++            rtr = [c for c in cand if tw > 0 and abs(review_time_np[c] - ntime) <= tw][:MAX_NEIGH]
++        else:
++            ntime, rtr = time_median, []
++
++        # 写入邻接表（顺序与加载一致：[R-U-R, R-T-R, R-S-R]；每种都加 self-loop 保证非空）
++        rels[0][nid] = set(rur) | {nid}
++        rels[1][nid] = set(rtr) | {nid}
++        rels[2][nid] = set(rsr) | {nid}
++
++        # 评论节点自身特征：归纳式——优先取邻居特征均值(落在邻域质心)；
++        # 完全冷启动(无邻居)时用重建的近似手工特征，并按 normalize() 行归一化口径处理
++        nbrs = list(dict.fromkeys(rur + rsr + rtr))
++        if nbrs:
++            own = np.asarray(feat_data_norm)[np.array(nbrs)].mean(axis=0)
++        else:
++            raw = np.array(approx_feat_row(text, rating, feat_dim=fd), dtype=np.float64)
++            own = raw / (raw.sum() + 0.01)
++        new_feat_rows.append(np.asarray(own, dtype=np.float64).flatten())
++        new_times.append(ntime)
++        user_reviews_ext[uidx].append(nid)
++
++    # 扩展评论特征嵌入
++    all_feat = np.vstack([np.asarray(feat_data_norm, dtype=np.float32),
++                          np.vstack(new_feat_rows).astype(np.float32)])
++    features.weight = nn.Parameter(torch.FloatTensor(all_feat), requires_grad=False)
++
++    # 扩展 review_bert（编码新文本 → 与原始同口径 F.normalize → 拼接）
++    new_bert = encode_bert(new_texts, dim=review_bert_t.shape[1])
++    new_bert_t = F.normalize(torch.FloatTensor(new_bert), dim=1)
++    review_bert_ext = torch.cat([review_bert_t, new_bert_t], dim=0)
++
++    # 扩展 user_features（若出现全新用户）
++    if new_user_feat_rows:
++        nuf = torch.FloatTensor(np.vstack(new_user_feat_rows).astype(np.float32))
++        user_features_ext = torch.cat([user_features_t, nuf], dim=0)
++    else:
++        user_features_ext = user_features_t
++
++    # 扩展 review_time
++    review_time_ext = torch.cat(
++        [review_time_t, torch.FloatTensor(np.array(new_times, dtype=np.float32))], dim=0)
++
++    # 重算用户嵌入（含新用户）；必须重置缓存矩阵让其按新规模重建
++    if gnn_model.user_contrast is not None:
++        gnn_model.user_contrast.user_review_matrix = None
++    with torch.no_grad():
++        gnn_model.update_user_data(
++            user_features_ext, review_bert_ext, user_reviews_ext,
++            upu_edge_index, upu_edge_weight, upu_sem_sim_t, review_time_ext
++        )
++
++    # 临时替换邻接表，对新节点跑真 GNN
++    old_adj = gnn_model.inter1.adj_lists
++    gnn_model.inter1.adj_lists = rels
++    try:
++        batch = list(new_node_ids)
++        filler = False
++        if len(batch) == 1:          # InterAgg 在单节点批次下 itemgetter 会退化，补一个填充节点
++            batch = batch + [0]
++            filler = True
++        with torch.no_grad():
++            gnn_prob, _ = gnn_model.to_prob(batch, torch.LongTensor([0] * len(batch)),
++                                            train_flag=False)
++        preds = gnn_prob.data.numpy().argmax(axis=1)
++        if filler:
++            preds = preds[:1]
++    finally:
++        gnn_model.inter1.adj_lists = old_adj
++
++    return [int(p) for p in preds[:K]]
+diff --git a/MTFD-GNN-System/backend/app/ml/realtime_predictor.py b/MTFD-GNN-System/backend/app/ml/realtime_predictor.py
+index 305412a..4f6c3c2 100644
+--- a/MTFD-GNN-System/backend/app/ml/realtime_predictor.py
++++ b/MTFD-GNN-System/backend/app/ml/realtime_predictor.py
+@@ -1,17 +1,42 @@
+ """
+-实时推理器（Lambda架构 - 实时阶段）
+-功能：对新增的单条评论做轻量级预测，不跑完整GNN
+-原理：查预计算的用户嵌入缓存 + 简单特征 → MLP分类
+-如果缓存不存在，用启发式规则替代
++实时推理器（Lambda架构 - 实时阶段，L1 实现）
++功能：对新增的单条评论做轻量级预测，不跑完整GNN。
++
++核心改进（相对旧版）：
++1. **区分评论者是否已存在**：已存在 → 用缓存用户嵌入 + 文本辅助；全新 → 文本 + 行为先验。
++2. **引入评论文本信号**：旧版完全丢弃文本、只用 rating，是系统的主要盲区之一。现在用
++   text_features 里的轻量文本可疑度作为辅助（不加载任何深度模型，零额外延迟）。
++3. **修复"全新用户必判正常"的致命盲区**：旧版全新用户 fraud_ratio=0 → score=0 → 永远判正常，
++   而"全新账号发一条极端好评"恰恰是最典型的刷单模式。现在改为基于文本 + singleton/极端评分
++   先验给出有依据的判定。
++4. **修掉旧版维度错位的点积 hack**：旧版把 rating 拼进特征再用 classifier_w[:len(feat)] 点积，
++   维度对不上。现在改为在重叠维度上干净地做 dot(classifier_w, user_emb)。
++
++说明：真正"用同源 BERT 对新评论编码并端到端融进主分类器"受限于固化的 classifier_weights 维度，
++需重训模型，属于未来方向；实时阶段用轻量文本特征作为可解释的替代信号。
+ """
+ import os
+ import numpy as np
+ 
++from app.ml.text_features import text_fraud_score, rating_extremity
++
+ # 全局缓存（Flask启动时加载一次）
+ _user_embeddings = None  # {reviewer_id: embedding_vector}
+-_classifier_w = None     # 分类权重
++_classifier_w = None     # 分类权重向量
+ _loaded = False
+ 
++# —— 判定权重（集中在此便于调参/答辩说明）——
++# 已存在用户：以 GNN 用户嵌入为主，文本/评分为辅
++EXIST_W_MODEL = 0.70
++EXIST_W_TEXT = 0.20
++EXIST_W_RATING = 0.10
++EXIST_THRESHOLD = 0.50
++# 全新用户：没有用户嵌入，靠文本 + 历史欺诈率(通常为0) + 极端评分先验
++NEW_W_TEXT = 0.50
++NEW_W_FRAUD = 0.25
++NEW_W_RATING = 0.25
++NEW_THRESHOLD = 0.45
++
+ 
+ def load_cache(cache_dir):
+     """加载离线阶段预计算的用户嵌入和分类器权重"""
+@@ -27,61 +52,87 @@ def load_cache(cache_dir):
+         print(f'[实时推理] 用户嵌入缓存不存在，将使用启发式规则')
+ 
+     if os.path.exists(w_path):
+-        _classifier_w = np.load(w_path, allow_pickle=True)
+-        print(f'[实时推理] 已加载分类器权重')
++        _classifier_w = np.load(w_path, allow_pickle=True).astype(np.float64).flatten()
++        print(f'[实时推理] 已加载分类器权重 (dim={_classifier_w.shape[0]})')
+ 
+     _loaded = True
+ 
+ 
+-def predict_single(reviewer_id, product_id, rating, reviewer_fraud_ratio=0.0):
++def _sigmoid(x):
++    # 数值稳定的 sigmoid
++    if x >= 0:
++        z = np.exp(-x)
++        return 1.0 / (1.0 + z)
++    z = np.exp(x)
++    return z / (1.0 + z)
++
++
++def _model_prob(user_emb):
++    """用缓存的用户嵌入 + 分类器权重算欺诈概率。维度安全：在重叠维度上做点积。"""
++    w = _classifier_w
++    e = np.asarray(user_emb, dtype=np.float64).flatten()
++    m = min(len(w), len(e))
++    if m == 0:
++        return None
++    score = float(np.dot(w[:m], e[:m]))
++    return _sigmoid(score)
++
++
++def predict_single(reviewer_id, product_id, rating, reviewer_fraud_ratio=0.0,
++                   review_text=''):
+     """
+-    对单条新评论做实时预测
++    对单条新评论做实时预测（区分已存在 / 全新评论者）。
+ 
+     参数:
+         reviewer_id: 评论者ID
+         product_id: 商品ID
+         rating: 评分
+-        reviewer_fraud_ratio: 该评论者的历史欺诈率（从DB查询）
++        reviewer_fraud_ratio: 该评论者的历史欺诈率（从DB查询；全新用户为0）
++        review_text: 评论文本（用于轻量文本特征；可为空）
+ 
+     返回:
+         label: 0(正常) 或 1(欺诈)
+     """
+-    # 方式1：如果有预计算嵌入和分类器权重，用MLP预测
+-    if _user_embeddings is not None and _classifier_w is not None:
+-        if reviewer_id in _user_embeddings:
+-            user_emb = _user_embeddings[reviewer_id]
+-            # 构造特征向量：用户嵌入 + 评分(归一化)
+-            feat = np.concatenate([user_emb, [rating / 5.0]])
+-            # 简单线性分类
+-            score = np.dot(_classifier_w[:len(feat)], feat)
+-            return 1 if score > 0 else 0
+-
+-    # 方式2：启发式规则（无模型时的回退方案）
+-    # 规则：高欺诈率用户 + 极端评分 → 更可能是欺诈
+-    score = 0.0
+-    # 用户历史欺诈率权重最大
+-    score += reviewer_fraud_ratio * 0.6
+-    # 极端评分（1分或5分）略微增加嫌疑
+-    if rating >= 5.0 or rating <= 1.0:
+-        score += 0.15
+-    # 概率化判定
+-    return 1 if score > 0.4 else 0
++    text_score = text_fraud_score(review_text, rating)
++    rating_sig = rating_extremity(rating)
++
++    # —— 情况A：已存在用户（缓存里有其用户嵌入）——
++    is_existing = (_user_embeddings is not None and reviewer_id in _user_embeddings)
++    if is_existing and _classifier_w is not None:
++        p_model = _model_prob(_user_embeddings[reviewer_id])
++        if p_model is not None:
++            combined = (EXIST_W_MODEL * p_model +
++                        EXIST_W_TEXT * text_score +
++                        EXIST_W_RATING * rating_sig)
++            return 1 if combined > EXIST_THRESHOLD else 0
++
++    # —— 情况B：全新用户（或缺分类器权重时的回退）——
++    # 关键修复：不再因 fraud_ratio=0 而必然判正常；文本 + 极端评分先验仍能给出依据。
++    combined = (NEW_W_TEXT * text_score +
++                NEW_W_FRAUD * float(reviewer_fraud_ratio) +
++                NEW_W_RATING * rating_sig)
++    return 1 if combined > NEW_THRESHOLD else 0
++
++
++def is_known_reviewer(reviewer_id):
++    """该评论者是否在原始数据集中出现过（有缓存用户嵌入）。供日志/统计区分用户类型。"""
++    return _user_embeddings is not None and reviewer_id in _user_embeddings
+ 
+ 
+ def predict_batch(reviews_data):
+     """
+-    对一批新评论做实时预测
++    对一批新评论做实时预测。
+ 
+     参数:
+-        reviews_data: list of dict, 每个dict包含:
+-            reviewer_id, product_id, rating, reviewer_fraud_ratio
+-
++        reviews_data: list of dict，每个 dict 含:
++            reviewer_id, product_id, rating, [reviewer_fraud_ratio], [review_text]
+     返回:
+         labels: list of int (0或1)
+     """
+     return [
+         predict_single(
+             r['reviewer_id'], r['product_id'], r['rating'],
+-            r.get('reviewer_fraud_ratio', 0.0)
++            r.get('reviewer_fraud_ratio', 0.0),
++            r.get('review_text', '')
+         ) for r in reviews_data
+     ]
+diff --git a/MTFD-GNN-System/backend/app/ml/text_encoder.py b/MTFD-GNN-System/backend/app/ml/text_encoder.py
+new file mode 100644
+index 0000000..2fbb8a4
+--- /dev/null
++++ b/MTFD-GNN-System/backend/app/ml/text_encoder.py
+@@ -0,0 +1,115 @@
++"""
++新评论文本 → BERT 语义向量编码器（L2 离线阶段用）
++
++背景：
++原始数据集的评论文本语义向量是预计算好的 yelp_review_bert.npy（bert-base，768维），
++喂给 UserContrastModel（用户子图）。新进评论没有预计算行，必须**现场**把文本编码成
++同维度向量，才能把这条新评论的语义并进它作者的用户嵌入里。
++
++实现策略（按优先级自动降级，保证离线流程在任何环境都能跑完）：
++  方式A：transformers 的 bert-base-uncased，mean-pooling → 768 维（与原始管线同源，最忠实）。
++  方式B：sentence-transformers（若已装）→ 再线性/截断/补齐到目标维度。
++  方式C：哈希词袋 → 目标维度的确定性伪嵌入（无任何模型依赖的兜底，保证维度对齐、流程不中断）。
++
++只有方式A 与原始 BERT 同分布、效果最好；B/C 是退化兜底，会在日志里明确告知。
++真正端到端、与训练同源的实时文本编码属于"未来方向"，原因见方案说明（分类器维度固定、
++需重训）。这里做的是离线、与用户子图对接的近似集成。
++"""
++import hashlib
++import numpy as np
++
++_MODE = None        # 'bert' | 'sbert' | 'hash'
++_bert_tok = None
++_bert_model = None
++_sbert = None
++
++
++def _try_init(target_dim):
++    """惰性初始化编码后端，只在第一次需要时尝试加载，结果缓存。"""
++    global _MODE, _bert_tok, _bert_model, _sbert
++    if _MODE is not None:
++        return
++
++    # 方式A：transformers bert-base-uncased（768 维，与原始 review_bert 同源）
++    if target_dim == 768:
++        try:
++            import torch  # noqa: F401
++            from transformers import AutoTokenizer, AutoModel
++            _bert_tok = AutoTokenizer.from_pretrained('bert-base-uncased')
++            _bert_model = AutoModel.from_pretrained('bert-base-uncased')
++            _bert_model.eval()
++            _MODE = 'bert'
++            print('[文本编码] 使用 transformers bert-base-uncased (768维, 与原始管线同源)')
++            return
++        except Exception as e:
++            print(f'[文本编码] bert-base 不可用({type(e).__name__})，尝试 sentence-transformers')
++
++    # 方式B：sentence-transformers（任意目标维，靠投影/裁剪对齐）
++    try:
++        from sentence_transformers import SentenceTransformer
++        _sbert = SentenceTransformer('all-MiniLM-L6-v2')
++        _MODE = 'sbert'
++        print('[文本编码] 使用 sentence-transformers all-MiniLM-L6-v2 (降级近似)')
++        return
++    except Exception as e:
++        print(f'[文本编码] sentence-transformers 不可用({type(e).__name__})，回退哈希词袋兜底')
++
++    # 方式C：哈希词袋兜底（无依赖，保证维度对齐、流程不中断）
++    _MODE = 'hash'
++    print('[文本编码] 使用哈希词袋伪嵌入兜底（仅保证维度对齐，语义近似很弱，建议安装 transformers）')
++
++
++def _hash_embed(texts, dim):
++    """确定性哈希词袋：把词散列到 dim 维并做 L2 归一化。无模型依赖。"""
++    out = np.zeros((len(texts), dim), dtype=np.float32)
++    for i, t in enumerate(texts):
++        for w in (t or '').lower().split():
++            h = int(hashlib.md5(w.encode('utf-8')).hexdigest(), 16)
++            out[i, h % dim] += 1.0
++        nrm = np.linalg.norm(out[i])
++        if nrm > 0:
++            out[i] /= nrm
++    return out
++
++
++def _fit_dim(mat, dim):
++    """把任意维度的嵌入矩阵对齐到 dim：多了截断，少了补零。"""
++    if mat.shape[1] == dim:
++        return mat
++    if mat.shape[1] > dim:
++        return mat[:, :dim]
++    pad = np.zeros((mat.shape[0], dim - mat.shape[1]), dtype=mat.dtype)
++    return np.concatenate([mat, pad], axis=1)
++
++
++def encode_bert(texts, dim=768):
++    """
++    把一批评论文本编码成 [len(texts), dim] 的 numpy float32 矩阵。
++
++    与原始 review_bert 一致：调用方在拼进模型前仍需做 F.normalize(dim=1)（保持口径一致）。
++    """
++    if not texts:
++        return np.zeros((0, dim), dtype=np.float32)
++    _try_init(dim)
++
++    if _MODE == 'bert':
++        import torch
++        embs = []
++        with torch.no_grad():
++            for start in range(0, len(texts), 32):
++                chunk = [t or '' for t in texts[start:start + 32]]
++                enc = _bert_tok(chunk, padding=True, truncation=True,
++                                max_length=128, return_tensors='pt')
++                out = _bert_model(**enc).last_hidden_state      # [B, L, 768]
++                mask = enc['attention_mask'].unsqueeze(-1).float()
++                summed = (out * mask).sum(1)
++                cnt = mask.sum(1).clamp(min=1e-9)
++                embs.append((summed / cnt).cpu().numpy())       # mean-pooling
++        return _fit_dim(np.concatenate(embs, axis=0).astype(np.float32), dim)
++
++    if _MODE == 'sbert':
++        mat = np.asarray(_sbert.encode([t or '' for t in texts]), dtype=np.float32)
++        return _fit_dim(mat, dim)
++
++    # _MODE == 'hash'
++    return _hash_embed(texts, dim)
+diff --git a/MTFD-GNN-System/backend/app/ml/text_features.py b/MTFD-GNN-System/backend/app/ml/text_features.py
+new file mode 100644
+index 0000000..8660603
+--- /dev/null
++++ b/MTFD-GNN-System/backend/app/ml/text_features.py
+@@ -0,0 +1,167 @@
++"""
++轻量级评论文本特征（L1：无需加载任何深度模型，纯字符串统计）
++
++用途：
++1. text_fraud_score(text, rating)  → 给单条评论一个 0~1 的"文本可疑度"分，
++   供实时推理（realtime_predictor）作为辅助信号；
++2. approx_feat_row(text, rating, product_mean, feat_dim) → 为一条新评论重建一个
++   近似的"手工行为特征"向量（YelpChi.mat features 风格），供离线 L2 在完全冷启动
++   （没有任何邻居可聚合）时作为评论节点的自身特征。
++
++设计原则：
++- 不依赖 numpy / torch / 任何模型权重，import 极轻，实时调用零额外开销；
++- 所有特征都能从"评论文本 + 评分 + 商品均分"这些实时拿得到的信息算出；
++- 这是对 Rayana & Akoglu(KDD'15) 那套 YelpChi 手工特征的**可复现近似**，不是
++  官方特征本身——评论级特征(长度/大写比/情感等)可精确复现，用户/商品级行为特征
++  只能用上下文近似，这一点在论文里需如实标注。
++"""
++import re
++import math
++
++# —— 简易情感词典（只列高频、判别力强的词，够做"评分-情感一致性"即可）——
++_POS_WORDS = {
++    'great', 'excellent', 'amazing', 'love', 'loved', 'best', 'perfect', 'wonderful',
++    'fantastic', 'awesome', 'good', 'happy', 'recommend', 'recommended', 'nice',
++    'outstanding', 'superb', 'satisfied', 'delicious', 'friendly', 'favorite',
++}
++_NEG_WORDS = {
++    'terrible', 'awful', 'worst', 'bad', 'horrible', 'disappointed', 'disappointing',
++    'waste', 'poor', 'cheap', 'broke', 'broken', 'damaged', 'rude', 'dirty', 'never',
++    'avoid', 'refund', 'garbage', 'scam', 'fake', 'overpriced', 'disgusting',
++}
++# —— 刷单/模板化常见夸张短语 ——
++_HYPE_PHRASES = (
++    'highly recommend', 'best ever', 'must buy', 'five stars', '5 stars',
++    'will buy again', 'best purchase', 'exceeded expectations', 'no complaints',
++)
++
++_WORD_RE = re.compile(r"[A-Za-z']+")
++
++
++def _tokenize(text):
++    return _WORD_RE.findall((text or '').lower())
++
++
++def text_fraud_score(text, rating=None):
++    """
++    返回 0~1 的文本可疑度。越接近 1 越像虚假/刷单评论。
++
++    综合 5 个互补信号（每个都 clip 到 0~1，再加权平均）：
++      1. 长度异常   ——  过短(<=3词)的评论判别信息少、常见于刷单
++      2. 夸张标点   ——  感叹号占比 / 全大写占比偏高
++      3. 词汇贫乏   ——  去重词数 / 总词数 偏低（模板化、复读）
++      4. 模板短语   ——  命中常见刷单夸张短语
++      5. 评分-情感不一致 —— 例如 5 星却用负面词，或 1 星却用正面词
++    """
++    text = text or ''
++    tokens = _tokenize(text)
++    n = len(tokens)
++
++    # 空文本：无法从文本判断，返回中性偏低 0.2（不放过、也不冤枉）
++    if n == 0:
++        return 0.2
++
++    # 1) 长度异常
++    if n <= 3:
++        len_sig = 0.9
++    elif n <= 6:
++        len_sig = 0.55
++    elif n <= 15:
++        len_sig = 0.25
++    else:
++        len_sig = 0.1
++
++    # 2) 夸张标点 / 大写
++    raw = text
++    n_excl = raw.count('!')
++    excl_sig = min(1.0, n_excl / 4.0)
++    letters = [c for c in raw if c.isalpha()]
++    if letters:
++        upper_ratio = sum(1 for c in letters if c.isupper()) / len(letters)
++    else:
++        upper_ratio = 0.0
++    # 全大写(>60%)很可疑；正常评论一般 <10%
++    upper_sig = min(1.0, max(0.0, (upper_ratio - 0.1) / 0.5))
++    punct_sig = max(excl_sig, upper_sig)
++
++    # 3) 词汇贫乏
++    uniq_ratio = len(set(tokens)) / n
++    # 正常评论 uniq_ratio 多在 0.7~1.0；过低说明复读/模板
++    poor_sig = min(1.0, max(0.0, (0.7 - uniq_ratio) / 0.5))
++
++    # 4) 模板短语
++    low = raw.lower()
++    hype_hits = sum(1 for p in _HYPE_PHRASES if p in low)
++    hype_sig = min(1.0, hype_hits / 2.0)
++
++    # 5) 评分-情感不一致
++    pos = sum(1 for t in tokens if t in _POS_WORDS)
++    neg = sum(1 for t in tokens if t in _NEG_WORDS)
++    mismatch_sig = 0.0
++    if rating is not None and (pos + neg) > 0:
++        # 情感极性：>0 偏正面，<0 偏负面
++        polarity = (pos - neg) / (pos + neg)
++        if rating >= 4 and polarity < -0.2:      # 高分配负面词
++            mismatch_sig = min(1.0, -polarity)
++        elif rating <= 2 and polarity > 0.2:     # 低分配正面词
++            mismatch_sig = min(1.0, polarity)
++
++    # 加权平均（长度与情感不一致权重略高，因为对刷单更敏感）
++    score = (0.28 * len_sig +
++             0.20 * punct_sig +
++             0.18 * poor_sig +
++             0.16 * hype_sig +
++             0.18 * mismatch_sig)
++    return float(max(0.0, min(1.0, score)))
++
++
++def rating_extremity(rating):
++    """极端评分先验：1 星或 5 星比中间分更容易出现在刷单中。返回 0~1。"""
++    if rating is None:
++        return 0.0
++    if rating >= 5.0 or rating <= 1.0:
++        return 1.0
++    if rating >= 4.5 or rating <= 1.5:
++        return 0.5
++    return 0.0
++
++
++def approx_feat_row(text, rating, product_mean=None, feat_dim=32):
++    """
++    为一条新评论重建一个近似的"手工行为特征"向量（长度 = feat_dim）。
++
++    仅用于离线 L2 在**完全冷启动**（评论子图里找不到任何可聚合邻居）时，作为新评论
++    节点的自身特征兜底。能精确复现的评论级特征放在前若干维，其余补零，最后会和原始
++    feat_data 一样做行归一化后送入模型。
++
++    返回 python list（长度 feat_dim），不依赖 numpy。
++    """
++    tokens = _tokenize(text)
++    n = len(tokens)
++    raw = text or ''
++    letters = [c for c in raw if c.isalpha()]
++    upper_ratio = (sum(1 for c in letters if c.isupper()) / len(letters)) if letters else 0.0
++    uniq_ratio = (len(set(tokens)) / n) if n else 0.0
++    excl_ratio = (raw.count('!') / max(1, len(raw)))
++    pos = sum(1 for t in tokens if t in _POS_WORDS)
++    neg = sum(1 for t in tokens if t in _NEG_WORDS)
++    polarity = ((pos - neg) / (pos + neg)) if (pos + neg) else 0.0
++    rating_norm = (rating / 5.0) if rating is not None else 0.6
++    rating_dev = abs((rating or 3.0) - product_mean) / 5.0 if product_mean is not None else 0.0
++
++    # 评论级可复现特征（顺序固定，论文中按此说明每一维含义）
++    feats = [
++        math.log1p(n) / 6.0,        # 0 评论长度(对数压缩)
++        min(1.0, n / 50.0),         # 1 评论长度(线性裁剪)
++        upper_ratio,                # 2 大写字母比例
++        uniq_ratio,                 # 3 词汇丰富度
++        min(1.0, excl_ratio * 20),  # 4 感叹号密度
++        (polarity + 1) / 2.0,       # 5 情感极性(0~1)
++        rating_norm,                # 6 评分(归一化)
++        rating_dev,                 # 7 评分相对商品均分的偏差
++        text_fraud_score(text, rating),  # 8 综合文本可疑度
++        rating_extremity(rating),   # 9 评分极端度
++    ]
++    if len(feats) >= feat_dim:
++        return feats[:feat_dim]
++    return feats + [0.0] * (feat_dim - len(feats))
+diff --git a/MTFD-GNN-System/backend/app/services/data_service.py b/MTFD-GNN-System/backend/app/services/data_service.py
+index f4c3134..f045008 100644
+--- a/MTFD-GNN-System/backend/app/services/data_service.py
++++ b/MTFD-GNN-System/backend/app/services/data_service.py
+@@ -131,7 +131,8 @@ def insert_reviews(reviews_data):
+         max_id += 1
+         fraud_ratio = existing_reviewers.get(r['reviewer_id'], 0.0)
+         label = realtime_predictor.predict_single(
+-            r['reviewer_id'], r['product_id'], r['rating'], fraud_ratio
++            r['reviewer_id'], r['product_id'], r['rating'], fraud_ratio,
++            r.get('review_text', '')
+         )
+         try:
+             d = datetime.strptime(r['review_date'], '%Y-%m-%d').date()
+diff --git a/MTFD-GNN-System/backend/app/services/detection_service.py b/MTFD-GNN-System/backend/app/services/detection_service.py
+index 8785a28..b654425 100644
+--- a/MTFD-GNN-System/backend/app/services/detection_service.py
++++ b/MTFD-GNN-System/backend/app/services/detection_service.py
+@@ -110,8 +110,23 @@ def full_detect(metadata_gz, metadata_txt, text_files, data_dir,
+ 
+     texts = load_text_data(metadata_txt, text_files, removed_user, removed_prod, review_keys)
+ 
+-    print('[离线] 运行模型推理...')
+-    predictions = run_inference(data_dir, model_project_dir, model_weight_path)
++    # ---- 先读取数据库中的新增数据（非原始），以便随原始数据一起送进 GNN（L2）----
++    print('[离线] 读取新增数据...')
++    new_reviews_db = Review.query.filter_by(is_original=False).all()
++    print(f'[离线] 新增评论: {len(new_reviews_db)} 条')
++    # 区分已存在 / 全新评论者（已存在 = 在原始数据集用户里），便于日志与统计
++    known_user_set = set(uid_map.values())
++    n_known = sum(1 for r in new_reviews_db if r.reviewer_id in known_user_set)
++    print(f'[离线] 新增评论中：已存在用户 {n_known} 条，全新用户 {len(new_reviews_db) - n_known} 条')
++    # reviewer_id / product_id 在导入时即等于模型的用户/商品索引，可直接喂模型
++    new_reviews_input = [{
++        'reviewer_id': r.reviewer_id, 'product_id': r.product_id,
++        'rating': r.rating, 'text': r.review_text or ''
++    } for r in new_reviews_db]
++
++    print('[离线] 运行模型推理（原始评论完整 GNN + 新增评论归纳式 GNN）...')
++    predictions, new_predictions = run_inference(
++        data_dir, model_project_dir, model_weight_path, new_reviews=new_reviews_input)
+     use_ground_truth = predictions is None
+ 
+     # 构建原始评论信息
+@@ -127,22 +142,28 @@ def full_detect(metadata_gz, metadata_txt, text_files, data_dir,
+                 }
+                 break
+ 
+-    # ---- 2. 读取数据库中的新增数据（非原始数据） ----
++    # ---- 2. 给新增数据定标签 ----
++    # 优先用 L2 的真 GNN 结果；若 L2 不可用（无权重或推理异常），回退到实时启发式(L1)
+     print('[离线] 处理新增数据...')
+-    new_reviews_db = Review.query.filter_by(is_original=False).all()
+-    print(f'[离线] 新增评论: {len(new_reviews_db)} 条')
++    if new_predictions is not None:
++        print('[离线] 新增评论使用 L2 归纳式 GNN 结果')
++    else:
++        print('[离线] L2 不可用，新增评论回退到实时启发式(L1)')
++        # 预先按用户聚合原始欺诈率，避免对每条新评论 O(原始) 扫描
++        fraud_by_user = {}
++        for info in original_reviews.values():
++            fraud_by_user.setdefault(info['reviewer_id'], []).append(info['label'])
+ 
+-    # 用更新后的用户嵌入重新预测新增数据
+     new_reviews_info = []
+-    for r in new_reviews_db:
+-        # 查该用户在原始数据中的欺诈率
+-        orig_labels = [info['label'] for info in original_reviews.values()
+-                       if info['reviewer_id'] == r.reviewer_id]
+-        fraud_ratio = sum(orig_labels) / len(orig_labels) if orig_labels else 0.0
+-
+-        new_label = realtime_predictor.predict_single(
+-            r.reviewer_id, r.product_id, r.rating, fraud_ratio
+-        )
++    for i, r in enumerate(new_reviews_db):
++        if new_predictions is not None:
++            new_label = int(new_predictions[i])
++        else:
++            lbls = fraud_by_user.get(r.reviewer_id, [])
++            fraud_ratio = sum(lbls) / len(lbls) if lbls else 0.0
++            new_label = realtime_predictor.predict_single(
++                r.reviewer_id, r.product_id, r.rating, fraud_ratio, r.review_text or ''
++            )
+         new_reviews_info.append({
+             'id': r.id, 'reviewer_id': r.reviewer_id, 'product_id': r.product_id,
+             'rating': r.rating, 'label': new_label,
+-- 
+2.43.0
+
